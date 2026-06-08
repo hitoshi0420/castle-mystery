@@ -1,0 +1,1166 @@
+<!DOCTYPE html><html lang="zh-CN"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>古堡疑案 — 雨夜凶杀</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=Ma+Shan+Zheng&display=swap');
+
+:root{
+  --bg:#080c18; --panel:#141425e8; --panel2:#1a1a30e8; --gold:#c9a96e; --gold2:#8b6914;
+  --blood:#b33a3a; --ink:#cdcdd4; --gray:#7a7a8a; --border:#252540; --accent:#5c4a3a;
+  --parchment:#e8d5b0; --fog:rgba(180,170,150,0.03);
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+  background:#0a0f1e; color:var(--ink);
+  font-family:'Noto Serif SC','SimSun',serif;
+  min-height:100vh; overflow-x:hidden;
+}
+
+/* ═══════════════ 雨水玻璃画布 ═══════════════ */
+#rain-canvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:0}
+
+/* ═══════════════ 雾 ═══════════════ */
+.fog-layer{position:fixed;bottom:0;left:0;width:100%;height:40vh;pointer-events:none;z-index:0;
+  background:linear-gradient(0deg,var(--fog) 0%,transparent 100%);
+  animation:fogDrift 20s ease-in-out infinite}
+.fog-layer:nth-child(3){height:30vh;animation:fogDrift 15s ease-in-out infinite reverse;opacity:0.6}
+@keyframes fogDrift{0%,100%{transform:translateX(0)}50%{transform:translateX(3%)}}
+
+/* ═══════════════ 闪电 ═══════════════ */
+.lightning{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:1;opacity:0;transition:opacity 0.1s}
+.lightning.flash{opacity:0.06;transition:opacity 0s}
+
+/* ═══════════════ 烛光 ═══════════════ */
+@keyframes candleFlicker{
+  0%,100%{box-shadow:0 0 15px #c9a96e11,inset 0 0 15px #c9a96e08}
+  30%{box-shadow:0 0 18px #c9a96e15,inset 0 0 18px #c9a96e0c}
+  60%{box-shadow:0 0 12px #c9a96e0d,inset 0 0 12px #c9a96e05}
+  80%{box-shadow:0 0 20px #c9a96e18,inset 0 0 20px #c9a96e10}
+}
+
+#app{position:relative;z-index:2;width:980px;max-width:97vw;margin:0 auto;padding:12px}
+
+/* ═══════════════ 标题页 ═══════════════ */
+.intro-screen{text-align:center;padding:50px 20px}
+.intro-screen .castle-icon{font-size:72px;filter:drop-shadow(0 0 30px #c9a96e33);animation:floatIcon 5s ease-in-out infinite}
+@keyframes floatIcon{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.intro-screen h1{
+  font-family:'Ma Shan Zheng',cursive;font-size:56px;letter-spacing:10px;
+  background:linear-gradient(180deg,var(--parchment) 20%,var(--gold) 60%,var(--gold2) 100%);
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 25px #c9a96e55);
+  animation:titlePulse 4s ease-in-out infinite;
+}
+@keyframes titlePulse{0%,100%{filter:drop-shadow(0 0 20px #c9a96e44)}50%{filter:drop-shadow(0 0 40px #c9a96e88)}}
+.intro-screen .sub{color:var(--gray);font-size:16px;letter-spacing:8px;margin:6px 0 30px}
+.intro-btn{
+  display:block;width:230px;margin:10px auto;padding:14px 28px;
+  border:1px solid var(--gold);border-radius:3px;background:transparent;
+  color:var(--gold);font-size:16px;font-family:inherit;cursor:pointer;
+  letter-spacing:5px;transition:all 0.35s;position:relative;overflow:hidden;
+}
+.intro-btn::after{content:'';position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,#ffffff15,transparent);transition:left 0.5s}
+.intro-btn:hover::after{left:100%}
+.intro-btn:hover{background:#c9a96e18;box-shadow:0 0 25px #c9a96e55;transform:translateY(-2px)}
+.intro-btn.primary{background:linear-gradient(135deg,var(--gold2),var(--gold));color:#1a1a2e;font-weight:bold;border:none}
+.intro-btn.primary:hover{box-shadow:0 0 35px #c9a96e99}
+.intro-btn.small{width:auto;display:inline-block;padding:8px 18px;font-size:13px;letter-spacing:2px;margin:4px}
+
+/* ═══════════════ 主界面 ═══════════════ */
+.main-layout{display:grid;grid-template-columns:270px 1fr;gap:10px;min-height:88vh}
+
+.panel{
+  background:var(--panel);border:1px solid var(--border);border-radius:4px;
+  padding:12px;backdrop-filter:blur(12px);animation:candleFlicker 3s ease-in-out infinite;
+  transition:border-color 0.6s;
+}
+.panel-title{
+  font-size:13px;color:var(--gold);letter-spacing:4px;text-align:center;
+  padding-bottom:8px;border-bottom:1px solid var(--border);margin-bottom:8px;
+  text-transform:uppercase;
+}
+
+/* 角色卡片 */
+.char-item{
+  display:flex;align-items:center;gap:10px;padding:10px 8px;border-radius:3px;
+  cursor:pointer;transition:all 0.25s;border:1px solid transparent;margin-bottom:1px;
+  position:relative;
+}
+.char-item:hover{background:#ffffff06;border-color:var(--border);transform:translateX(3px)}
+.char-item.active{background:#c9a96e0f;border-color:var(--gold);box-shadow:inset 0 0 15px #c9a96e08}
+.char-item .avatar{font-size:22px;width:32px;text-align:center;transition:transform 0.3s}
+.char-item:hover .avatar{transform:scale(1.15)}
+.char-item .name{font-size:13px;font-weight:bold}
+.char-item .role{font-size:10px;color:var(--gray)}
+.char-item.dead{opacity:0.35;pointer-events:none;filter:grayscale(1)}
+.char-item .mood{position:absolute;right:8px;font-size:10px}
+.char-item .killer-hint{display:none}
+
+/* 标签切换 */
+.tab-bar{display:flex;gap:3px;margin-bottom:10px}
+.tab-btn{
+  flex:1;padding:7px;border:1px solid var(--border);border-radius:3px;
+  background:transparent;color:var(--gray);font-size:11px;
+  font-family:inherit;cursor:pointer;text-align:center;transition:all 0.25s;
+  letter-spacing:1px;
+}
+.tab-btn:hover{border-color:var(--accent);color:var(--ink)}
+.tab-btn.active{border-color:var(--gold);color:var(--gold);background:#c9a96e0a}
+
+/* 对话区 */
+.dialogue-header{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--border);margin-bottom:10px}
+.dialogue-header .d-avatar{font-size:30px;transition:transform 0.3s}
+.dialogue-header .d-name{font-size:17px;font-weight:bold}
+.dialogue-header .d-role{font-size:11px;color:var(--gray)}
+.dialogue-body{overflow-y:auto;max-height:380px;padding:4px 0}
+.dialogue-bubble{
+  background:var(--panel2);border-radius:2px 10px 10px 10px;padding:12px 16px;
+  margin-bottom:10px;font-size:14px;line-height:1.9;border-left:3px solid var(--gold);
+  animation:msgIn 0.45s ease;position:relative;
+}
+.dialogue-bubble.killer{animation:msgInKiller 0.55s ease}
+@keyframes msgIn{from{opacity:0;transform:translateX(-8px)}to{opacity:1;transform:translateX(0)}}
+@keyframes msgInKiller{0%{opacity:0;transform:translateX(-8px)}50%{border-left-color:var(--blood)}100%{opacity:1;transform:translateX(0);border-left-color:var(--gold)}}
+.topic-list{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0}
+.topic-btn{
+  padding:7px 14px;border:1px solid var(--border);border-radius:3px;
+  background:transparent;color:var(--ink);font-size:12px;
+  font-family:inherit;cursor:pointer;transition:all 0.25s;
+}
+.topic-btn:hover{border-color:var(--gold);color:var(--gold);background:#c9a96e0d;transform:translateY(-1px)}
+.topic-btn.accuse{border-color:var(--blood);color:var(--blood)}
+.topic-btn.accuse:hover{background:#b33a3a18}
+
+/* 地点 */
+.locations-panel{margin-top:10px}
+.loc-grid{display:flex;flex-wrap:wrap;gap:5px}
+.loc-btn{
+  padding:6px 10px;border:1px solid var(--border);border-radius:3px;
+  background:transparent;color:var(--gray);font-size:11px;
+  font-family:inherit;cursor:pointer;transition:all 0.2s;
+}
+.loc-btn:hover{border-color:var(--accent);color:var(--ink);transform:translateY(-1px)}
+.loc-btn.searched{opacity:0.35;pointer-events:none}
+
+/* 线索笔记本 */
+.notebook-panel{grid-column:1/-1;margin-top:8px}
+.nb-grid{display:flex;flex-wrap:wrap;gap:8px}
+.nb-item{
+  background:#ffffff04;border:1px solid var(--border);border-radius:3px;
+  padding:8px 12px;font-size:11px;max-width:280px;transition:all 0.3s;
+  animation:clueIn 0.5s ease;
+}
+@keyframes clueIn{from{opacity:0;transform:scale(0.95)}to{opacity:1;transform:scale(1)}}
+.nb-item .nb-name{color:var(--gold);font-weight:bold}
+.nb-item .nb-desc{color:var(--gray);margin-top:3px}
+.nb-item.key{border-color:var(--blood);box-shadow:0 0 10px #b33a3a22}
+
+/* 搜索结果 */
+.search-result{
+  background:var(--panel2);border-left:3px solid var(--accent);
+  padding:10px 14px;margin-top:8px;border-radius:3px;animation:msgIn 0.4s ease;
+}
+.search-result .sr-clue{color:var(--gold);font-weight:bold;margin-top:4px}
+
+/* 指控界面 */
+.accuse-screen{padding:10px}
+.accuse-screen h3{color:var(--blood);text-align:center;margin-bottom:14px;letter-spacing:3px}
+.accuse-grid{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:12px}
+.accuse-char{
+  padding:9px 14px;border:1px solid var(--border);border-radius:3px;
+  cursor:pointer;background:transparent;color:var(--ink);font-family:inherit;
+  font-size:13px;transition:all 0.25s;
+}
+.accuse-char:hover{border-color:var(--blood);transform:translateY(-2px)}
+.accuse-char.selected{border-color:var(--blood);background:#b33a3a18;color:var(--blood);box-shadow:0 0 15px #b33a3a22}
+.evidence-checks{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:10px 0}
+.ev-check{display:flex;align-items:center;gap:5px;cursor:pointer;font-size:12px;color:var(--gray)}
+.ev-check input{accent-color:var(--blood)}
+.ev-check:has(input:checked){color:var(--blood)}
+
+/* 结局 */
+.ending-screen{text-align:center;padding:30px 20px;animation:fadeInUp 0.8s ease}
+@keyframes fadeInUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.ending-screen h2{font-size:28px;margin-bottom:16px;letter-spacing:4px}
+.ending-screen h2.best{color:var(--gold);text-shadow:0 0 25px #c9a96e55}
+.ending-screen h2.partial{color:var(--accent)}
+.ending-screen h2.wrong{color:var(--blood)}
+.ending-story{font-size:15px;line-height:2.2;max-width:580px;margin:0 auto;color:var(--ink);white-space:pre-line}
+.ending-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;max-width:500px;margin:20px auto}
+.stat-card{background:var(--panel2);padding:12px;border-radius:4px;text-align:center;border:1px solid var(--border)}
+.stat-card .stat-val{font-size:24px;font-weight:bold;color:var(--gold)}
+.stat-card .stat-label{font-size:10px;color:var(--gray);margin-top:4px;letter-spacing:2px}
+
+/* 历史记录 */
+.history-screen{padding:20px;max-width:700px;margin:0 auto}
+.history-table{width:100%;border-collapse:collapse;font-size:12px}
+.history-table th{color:var(--gold);border-bottom:1px solid var(--border);padding:8px;text-align:left;letter-spacing:1px}
+.history-table td{color:var(--gray);border-bottom:1px solid #ffffff05;padding:8px}
+.history-table tr:hover td{background:#ffffff03;color:var(--ink)}
+.history-table .win td{color:var(--gold)}
+.history-table .lose td{color:var(--blood)}
+
+/* Toast */
+.toast{
+  position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:99;
+  padding:10px 22px;border-radius:3px;background:var(--panel);border:1px solid var(--gold);
+  color:var(--gold);font-size:13px;letter-spacing:2px;
+  animation:toastAnim 2.6s ease forwards;pointer-events:none;
+}
+@keyframes toastAnim{0%{opacity:0;transform:translateX(-50%) translateY(-12px)}12%{opacity:1;transform:translateX(-50%) translateY(0)}88%{opacity:1}100%{opacity:0}}
+
+/* 场景过渡 */
+.scene-transition{animation:sceneIn 0.5s ease}
+@keyframes sceneIn{from{opacity:0;filter:blur(4px)}to{opacity:1;filter:blur(0)}}
+
+/* 缩小响应 */
+@media(max-width:680px){.main-layout{grid-template-columns:1fr}}
+
+/* 滚动条 */
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:2px}
+::-webkit-scrollbar-thumb:hover{background:var(--accent)}
+*{scrollbar-width:thin;scrollbar-color:var(--border) transparent}
+
+/* 烛火装饰 */
+.candle{display:inline-block;font-size:16px;animation:candleAnim 2s ease-in-out infinite}
+@keyframes candleAnim{0%,100%{filter:brightness(1)}50%{filter:brightness(1.3)}}
+
+/* 音效控制 */
+.sound-toggle{
+  position:fixed;bottom:16px;right:16px;z-index:99;
+  width:40px;height:40px;border-radius:50%;border:1px solid var(--border);
+  background:var(--panel);color:var(--gray);font-size:18px;
+  cursor:pointer;transition:all 0.3s;display:flex;align-items:center;justify-content:center;
+  backdrop-filter:blur(8px);
+}
+.sound-toggle:hover{border-color:var(--gold);color:var(--gold);box-shadow:0 0 12px #c9a96e33}
+.sound-toggle.muted{color:var(--blood);border-color:var(--blood);opacity:0.7}
+</style></head><body>
+
+<canvas id="rain-canvas"></canvas>
+<div class="fog-layer"></div><div class="fog-layer"></div>
+<div class="lightning" id="lightning"></div>
+<div id="app" class="scene-transition"></div>
+<button class="sound-toggle" id="sound-toggle" onclick="audioManager.toggleMute()" title="音效开关">🔊</button>
+
+<script>
+// ═══════════════ 音效管理器 ═══════════════
+class AudioManager{
+  constructor(){
+    this.muted=localStorage.getItem('castle-mystery-muted')==='true';
+    this.ctx=null;
+    this.masterGain=null;
+    this.rainGain=null;
+    this.windGain=null;
+    this.rainNodes=[];
+    this.windNodes=[];
+    this._initOnInteraction=this.init.bind(this);
+    document.addEventListener('click',this._initOnInteraction,{once:true});
+    document.addEventListener('keydown',this._initOnInteraction,{once:true});
+  }
+
+  init(){
+    if(this.ctx)return;
+    this.ctx=new(window.AudioContext||window.webkitAudioContext)();
+    this.masterGain=this.ctx.createGain();
+    this.masterGain.gain.value=this.muted?0:0.6;
+    this.masterGain.connect(this.ctx.destination);
+
+    this.rainGain=this.ctx.createGain();this.rainGain.gain.value=0.8;this.rainGain.connect(this.masterGain);
+    this.windGain=this.ctx.createGain();this.windGain.gain.value=0.25;this.windGain.connect(this.masterGain);
+
+    this.loadRainAudio();
+    this.startWind();
+    this.updateToggleButton();
+  }
+
+  // 加载真实雨声 MP3 并循环播放
+  async loadRainAudio(){
+    try{
+      const resp=await fetch('/rain-ambience.mp3');
+      const arrayBuffer=await resp.arrayBuffer();
+      const audioBuffer=await this.ctx.decodeAudioData(arrayBuffer);
+      this._rainBuffer=audioBuffer;
+      this._playRainLoop();
+    }catch(e){
+      // 回退：程序化雨声
+      this._createRainLayer(0.5,200,800,0.6);
+      this._createRainLayer(0.6,600,1800,0.5);
+      this._createRainLayer(0.4,1200,4000,0.4);
+    }
+  }
+
+  _playRainLoop(){
+    if(!this._rainBuffer||this.muted)return;
+    const src=this.ctx.createBufferSource();
+    src.buffer=this._rainBuffer;
+    src.loop=true;
+    src.connect(this.rainGain);
+    src.start();
+    this.rainNodes.push(src);
+  }
+
+  _createRainLayer(vol,lpf,hpf,gainMod){
+    const bufSize=2*this.ctx.sampleRate;
+    const buf=this.ctx.createBuffer(1,bufSize,this.ctx.sampleRate);
+    const data=buf.getChannelData(0);
+    let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+    for(let i=0;i<bufSize;i++){
+      const white=Math.random()*2-1;
+      b0=0.99886*b0+white*0.0555179;b1=0.99332*b1+white*0.0750759;
+      b2=0.96900*b2+white*0.1538520;b3=0.86650*b3+white*0.3104856;
+      b4=0.55000*b4+white*0.5329522;b5=-0.7616*b5-white*0.0168980;
+      data[i]=(b0+b1+b2+b3+b4+b5+b6+white*0.5362)*0.11;
+      b6=white*0.115926;
+    }
+    const src=this.ctx.createBufferSource();
+    src.buffer=buf;src.loop=true;
+    const lpfNode=this.ctx.createBiquadFilter();
+    lpfNode.type='lowpass';lpfNode.frequency.value=lpf;lpfNode.Q.value=0.7;
+    const hpfNode=this.ctx.createBiquadFilter();
+    hpfNode.type='highpass';hpfNode.frequency.value=hpf;hpfNode.Q.value=0.5;
+    const gain=this.ctx.createGain();
+    gain.gain.value=vol;
+    const lfo=this.ctx.createOscillator();
+    lfo.frequency.value=0.02+Math.random()*0.03;
+    const lfoGain=this.ctx.createGain();
+    lfoGain.gain.value=gainMod;
+    lfo.connect(lfoGain);lfoGain.connect(gain.gain);
+    lfo.start();
+    src.connect(lpfNode);lpfNode.connect(hpfNode);hpfNode.connect(gain);gain.connect(this.rainGain);
+    src.start();
+    this.rainNodes.push(src,lfo);
+  }
+
+  // 风声
+  startWind(){
+    const osc=this.ctx.createOscillator();
+    osc.type='sine';osc.frequency.value=80;
+    const lfo=this.ctx.createOscillator();
+    lfo.frequency.value=0.08;
+    const lfoGain=this.ctx.createGain();
+    lfoGain.gain.value=40;
+    lfo.connect(lfoGain);lfoGain.connect(osc.frequency);
+    const filter=this.ctx.createBiquadFilter();
+    filter.type='lowpass';filter.frequency.value=200;filter.Q.value=1;
+    const gain=this.ctx.createGain();
+    gain.gain.value=0.15;
+    osc.connect(filter);filter.connect(gain);gain.connect(this.windGain);
+    osc.start();lfo.start();
+    this.windNodes.push(osc,lfo);
+  }
+
+  // 雷声
+  playThunder(delay=0){
+    if(!this.ctx||this.muted)return;
+    const now=this.ctx.currentTime+delay;
+    const duration=1.5+Math.random()*2.5;
+    const bufSize=Math.floor(this.ctx.sampleRate*duration);
+    const buf=this.ctx.createBuffer(1,bufSize,this.ctx.sampleRate);
+    const data=buf.getChannelData(0);
+    let b0=0,b1=0,b2=0;
+    for(let i=0;i<bufSize;i++){
+      const white=Math.random()*2-1;
+      b0=0.997*b0+white*0.05;b1=0.985*b1+white*0.08;b2=0.95*b2+white*0.15;
+      let sample=(b0+b1+b2)*0.2;
+      const env=Math.exp(-i/(this.ctx.sampleRate*(duration*0.4)));
+      const attack=Math.min(1,i/(this.ctx.sampleRate*0.1));
+      sample*=env*attack;
+      data[i]=sample;
+    }
+    const src=this.ctx.createBufferSource();
+    src.buffer=buf;
+    const filter=this.ctx.createBiquadFilter();
+    filter.type='lowpass';filter.frequency.value=80+Math.random()*60;filter.Q.value=0.5;
+    const gain=this.ctx.createGain();
+    gain.gain.setValueAtTime(0.7,now);
+    gain.gain.exponentialRampToValueAtTime(0.001,now+duration);
+    src.connect(filter);filter.connect(gain);gain.connect(this.masterGain);
+    src.start(now);src.stop(now+duration);
+  }
+
+  // 线索发现音效
+  playClueFound(key=false){
+    if(!this.ctx||this.muted)return;
+    const now=this.ctx.currentTime;
+    const notes=key?[523,659,784,1047]:[523,659,784];
+    notes.forEach((freq,i)=>{
+      const osc=this.ctx.createOscillator();
+      osc.type='sine';osc.frequency.value=freq;
+      const gain=this.ctx.createGain();
+      const t=now+i*0.1;
+      gain.gain.setValueAtTime(0,t);
+      gain.gain.linearRampToValueAtTime(0.1,t+0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001,t+0.3);
+      osc.connect(gain);gain.connect(this.masterGain);
+      osc.start(t);osc.stop(t+0.35);
+    });
+  }
+
+  // UI 点击音
+  playClick(){
+    if(!this.ctx||this.muted)return;
+    const now=this.ctx.currentTime;
+    const osc=this.ctx.createOscillator();
+    osc.type='sine';osc.frequency.value=800;
+    const gain=this.ctx.createGain();
+    gain.gain.setValueAtTime(0,now);
+    gain.gain.linearRampToValueAtTime(0.04,now+0.005);
+    gain.gain.exponentialRampToValueAtTime(0.001,now+0.05);
+    osc.connect(gain);gain.connect(this.masterGain);
+    osc.start(now);osc.stop(now+0.06);
+  }
+
+  // 提交指控
+  playAccuse(){
+    if(!this.ctx||this.muted)return;
+    const now=this.ctx.currentTime;
+    [80,60,45].forEach((freq,i)=>{
+      const osc=this.ctx.createOscillator();
+      osc.type='triangle';osc.frequency.value=freq;
+      const gain=this.ctx.createGain();
+      const t=now+i*0.18;
+      gain.gain.setValueAtTime(0,t);
+      gain.gain.linearRampToValueAtTime(0.15,t+0.03);
+      gain.gain.exponentialRampToValueAtTime(0.001,t+0.6);
+      osc.connect(gain);gain.connect(this.masterGain);
+      osc.start(t);osc.stop(t+0.65);
+    });
+  }
+
+  // 打开/切换
+  playOpen(){
+    if(!this.ctx||this.muted)return;
+    const now=this.ctx.currentTime;
+    const osc=this.ctx.createOscillator();
+    osc.type='sine';osc.frequency.value=300;
+    osc.frequency.linearRampToValueAtTime(600,now+0.08);
+    const gain=this.ctx.createGain();
+    gain.gain.setValueAtTime(0,now);
+    gain.gain.linearRampToValueAtTime(0.05,now+0.02);
+    gain.gain.exponentialRampToValueAtTime(0.001,now+0.15);
+    osc.connect(gain);gain.connect(this.masterGain);
+    osc.start(now);osc.stop(now+0.18);
+  }
+
+  toggleMute(){
+    this.muted=!this.muted;
+    localStorage.setItem('castle-mystery-muted',this.muted);
+    if(this.masterGain)this.masterGain.gain.value=this.muted?0:0.6;
+    this.updateToggleButton();
+  }
+
+  updateToggleButton(){
+    const btn=document.getElementById('sound-toggle');
+    if(btn){btn.textContent=this.muted?'🔇':'🔊';btn.classList.toggle('muted',this.muted)}
+  }
+}
+
+const audioManager=new AudioManager();
+
+// ═══════════════ 雨水玻璃 Canvas 渲染 ═══════════════
+class RainGlass{
+  constructor(canvas){
+    this.canvas=canvas;
+    this.ctx=canvas.getContext('2d');
+    this.drops=[];        // 玻璃上附着的水滴
+    this.streaks=[];      // 滑落水痕
+    this.falling=[];      // 空中下落的雨
+    this.lightningFlash=0;
+    this.time=0;
+    this.resize();
+    window.addEventListener('resize',()=>this.resize());
+    this._lt=performance.now();
+    this.loop();
+  }
+
+  resize(){
+    const dpr=window.devicePixelRatio||1;
+    this.w=window.innerWidth;this.h=window.innerHeight;
+    this.canvas.width=this.w*dpr;this.canvas.height=this.h*dpr;
+    this.canvas.style.width=this.w+'px';this.canvas.style.height=this.h+'px';
+    this.ctx.setTransform(dpr,0,0,dpr,0,0);
+    this._lightX=this.w*0.72; // 室内灯光源位置
+    this._lightY=this.h*0.25;
+    this._initOutside();
+  }
+
+  // 预渲染窗外景色
+  _initOutside(){
+    const w=this.w,h=this.h;
+    const c=document.createElement('canvas');c.width=w;c.height=h;
+    const g=c.getContext('2d');
+
+    // 夜空 — 上深下稍亮（远处地平线微光）
+    const sky=g.createLinearGradient(0,0,0,h);
+    sky.addColorStop(0,'#060d1a');
+    sky.addColorStop(0.5,'#0b1528');
+    sky.addColorStop(0.8,'#101e35');
+    sky.addColorStop(1,'#162840');
+    g.fillStyle=sky;g.fillRect(0,0,w,h);
+
+    // 云层 — 较亮区域增加深度感
+    for(let i=0;i<6;i++){
+      const cx=Math.random()*w,cy=Math.random()*h*0.6;
+      const rw=80+Math.random()*200,rh=20+Math.random()*40;
+      const cloud=g.createRadialGradient(cx,cy,0,cx,cy,rw);
+      cloud.addColorStop(0,'rgba(25,40,70,0.3)');
+      cloud.addColorStop(1,'rgba(0,0,0,0)');
+      g.fillStyle=cloud;
+      g.beginPath();g.ellipse(cx,cy,rw,rh,0,0,Math.PI*2);g.fill();
+    }
+
+    // 远山剪影
+    g.fillStyle='#060d18';
+    g.beginPath();g.moveTo(0,h);
+    for(let x=0;x<=w;x+=2){
+      g.lineTo(x,h*(0.5+0.2*Math.sin(x*0.002)+0.1*Math.sin(x*0.005+2)+0.06*Math.sin(x*0.012)));
+    }
+    g.lineTo(w,h);g.closePath();g.fill();
+
+    // 古堡剪影
+    const cx=w*0.52,cy=h*0.38;
+    g.fillStyle='#040810';
+    g.fillRect(cx-25,cy-100,50,180);
+    g.beginPath();g.moveTo(cx-30,cy-100);g.lineTo(cx,cy-150);g.lineTo(cx+30,cy-100);g.closePath();g.fill();
+    g.fillRect(cx-70,cy-30,55,110);
+    g.beginPath();g.moveTo(cx-75,cy-30);g.lineTo(cx-42,cy-65);g.lineTo(cx-15,cy-30);g.closePath();g.fill();
+    g.fillRect(cx+15,cy-15,50,95);
+    g.beginPath();g.moveTo(cx+10,cy-15);g.lineTo(cx+40,cy-45);g.lineTo(cx+70,cy-15);g.closePath();g.fill();
+    // 窗灯
+    g.fillStyle='rgba(220,190,100,0.12)';
+    g.fillRect(cx-10,cy-75,8,12);g.fillRect(cx+4,cy-75,8,12);g.fillRect(cx-13,cy-45,6,9);g.fillRect(cx+8,cy-38,6,9);
+
+    // 树
+    g.fillStyle='#050a14';
+    for(let i=0;i<15;i++){
+      const tx=Math.random()*w,ty=h*(0.52+Math.random()*0.18),th=20+Math.random()*45;
+      g.beginPath();g.moveTo(tx,ty+10);g.lineTo(tx-10,ty-th*0.7);g.lineTo(tx-4,ty-th*0.4);g.lineTo(tx,ty-th);g.lineTo(tx+4,ty-th*0.4);g.lineTo(tx+10,ty-th*0.7);g.closePath();g.fill();
+    }
+
+    this._outside=c;
+  }
+
+  triggerLightning(v=1){this.lightningFlash=Math.min(1,v)}
+
+  _newDrop(fx,fy,r){
+    return{
+      x:fx,y:fy,radius:r||1.5+Math.random()*7,
+      squash:0.5+Math.random()*0.4,
+      hlX:(Math.random()-0.5)*3,hlY:-1.5-Math.random()*2.5,
+      life:1,opacity:0.5+Math.random()*0.45,
+      sliding:false,slideSpd:0,trail:0
+    };
+  }
+
+  _newFalling(){
+    return{
+      x:Math.random()*this.w,y:-5-Math.random()*50,
+      spd:3+Math.random()*8,size:0.5+Math.random()*1.5,wind:0.3+Math.random()*1
+    };
+  }
+
+  update(dt){
+    this.time+=dt;
+    if(this.lightningFlash>0.001)this.lightningFlash*=Math.exp(-dt*3.5);
+
+    // 生成下落雨滴
+    const n=Math.floor((55+Math.random()*45)*dt);
+    for(let i=0;i<Math.min(n,6);i++)this.falling.push(this._newFalling());
+
+    // 下落雨滴 → 撞击玻璃
+    for(let i=this.falling.length-1;i>=0;i--){
+      const d=this.falling[i];
+      d.y+=d.spd*60*dt;d.x+=d.wind*dt*30;
+      if(d.y>this.h*0.08&&d.y<this.h*0.92&&Math.random()<0.04){
+        this.drops.push(this._newDrop(d.x,d.y));
+        // 溅射小微滴
+        for(let j=0;j<1+Math.floor(Math.random()*3);j++){
+          this.drops.push(this._newDrop(d.x+(Math.random()-0.5)*20,d.y+(Math.random()-0.5)*10,0.5+Math.random()*2));
+        }
+        this.falling.splice(i,1);
+      }else if(d.y>this.h+10||d.x<-10||d.x>this.w+10){
+        this.falling.splice(i,1);
+      }
+    }
+
+    // 玻璃水滴更新
+    for(let i=this.drops.length-1;i>=0;i--){
+      const d=this.drops[i];
+      if(d.radius<10&&!d.sliding)d.radius+=dt*1.2;
+      if(!d.sliding&&d.radius>4+Math.random()*6){d.sliding=true;d.slideSpd=0.4+Math.random()*3}
+      if(d.sliding){
+        d.y+=d.slideSpd*60*dt;d.trail+=d.slideSpd*60*dt;d.life-=dt*0.2;
+        for(let j=this.drops.length-1;j>=0;j--){
+          if(i===j)continue;
+          const o=this.drops[j];
+          if(Math.abs(d.x-o.x)<d.radius&&Math.abs(d.y-o.y)<d.radius+o.radius){
+            d.radius=Math.sqrt(d.radius*d.radius+o.radius*o.radius);
+            this.drops.splice(j,1);if(j<i)i--;
+          }
+        }
+      }
+      if(d.life<=0||d.y>this.h+30||d.radius<0.2)this.drops.splice(i,1);
+    }
+
+    // 水痕
+    for(const d of this.drops){
+      if(d.sliding&&d.trail>3&&Math.random()<0.08){
+        this.streaks.push({x:d.x,y:d.y-d.trail*0.5,len:d.trail,w:d.radius*0.35,op:d.opacity*0.45,life:1,decay:0.01+Math.random()*0.025});
+        d.trail=0;
+      }
+    }
+    for(let i=this.streaks.length-1;i>=0;i--){
+      const s=this.streaks[i];s.life-=s.decay;s.y+=0.2;s.len+=0.1;
+      if(s.life<=0)this.streaks.splice(i,1);
+    }
+
+    if(this.falling.length>120)this.falling.splice(0,this.falling.length-120);
+    if(this.drops.length>280)this.drops.splice(0,this.drops.length-280);
+    if(this.streaks.length>180)this.streaks.splice(0,this.streaks.length-180);
+  }
+
+  draw(){
+    const g=this.ctx;
+    g.clearRect(0,0,this.w,this.h);
+
+    // ═══ 1. 窗外景色 ═══
+    if(this._outside)g.drawImage(this._outside,0,0);
+    if(this.lightningFlash>0.01){
+      g.fillStyle=`rgba(180,200,240,${this.lightningFlash*0.12})`;
+      g.fillRect(0,0,this.w,this.h);
+    }
+
+    // ═══ 2. 玻璃面 — 极淡蓝灰透明层 ═══
+    g.fillStyle='rgba(12,22,40,0.08)';
+    g.fillRect(0,0,this.w,this.h);
+
+    // 竖纹玻璃纹理
+    g.fillStyle='rgba(255,255,255,0.003)';
+    for(let x=0;x<this.w;x+=60+Math.random()*40)g.fillRect(x,0,0.3+Math.random()*0.8,this.h);
+
+    // 雾面凝结（边缘）
+    const ef=g.createLinearGradient(0,0,0,this.h*0.1);
+    ef.addColorStop(0,'rgba(180,200,220,0.05)');ef.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle=ef;g.fillRect(0,0,this.w,this.h*0.1);
+
+    // ═══ 3. 室内灯光源 — 暖黄色光晕 ═══
+    const lg=g.createRadialGradient(this._lightX,this._lightY,0,this._lightX,this._lightY,this.w*0.55);
+    lg.addColorStop(0,'rgba(240,210,140,0.07)');
+    lg.addColorStop(0.3,'rgba(220,180,100,0.03)');
+    lg.addColorStop(0.7,'rgba(180,140,70,0.008)');
+    lg.addColorStop(1,'rgba(0,0,0,0)');
+    g.fillStyle=lg;g.fillRect(0,0,this.w,this.h);
+
+    // ═══ 4. 窗外下落雨 ═══
+    for(const d of this.falling){
+      const a=0.18+Math.random()*0.08;
+      g.strokeStyle=`rgba(150,185,215,${a})`;g.lineWidth=d.size*0.4;
+      g.beginPath();g.moveTo(d.x,d.y);g.lineTo(d.x-d.wind*2,d.y-4*d.size);g.stroke();
+    }
+
+    // ═══ 5. 水痕 ═══
+    for(const s of this.streaks){
+      const a=s.op*s.life;
+      g.strokeStyle=`rgba(200,220,240,${a*0.3})`;g.lineWidth=s.w*1.4;
+      g.beginPath();g.moveTo(s.x,s.y);g.lineTo(s.x,s.y+s.len);g.stroke();
+      g.strokeStyle=`rgba(215,230,248,${a})`;g.lineWidth=s.w*0.6;
+      g.beginPath();g.moveTo(s.x,s.y);g.lineTo(s.x,s.y+s.len);g.stroke();
+    }
+
+    // ═══ 6. 水滴 — 透镜感：亮心 + 暗边 + 高光 ═══
+    for(const d of this.drops){
+      const a=d.opacity*d.life;
+      // 计算水滴到光源的距离，近亮远暗
+      const dx=d.x-this._lightX,dy=d.y-this._lightY;
+      const dist=Math.sqrt(dx*dx+dy*dy);
+      const lightInfluence=Math.max(0.1,1-dist/(this.w*0.6));
+      const hlBrightness=a*(0.5+lightInfluence*0.5);
+
+      g.save();g.translate(d.x,d.y);
+      const rw=d.radius,rh=d.radius*d.squash;
+
+      if(d.sliding){
+        // 滑落水滴 — 拉长椭圆
+        const sw=d.radius*1.3,sh=rh;
+        // 暗色边缘
+        g.strokeStyle=`rgba(30,45,65,${a*0.5})`;g.lineWidth=0.7;
+        g.beginPath();g.ellipse(0,0,sw,sh,0,0,Math.PI*2);g.stroke();
+        // 主体
+        const bg=g.createRadialGradient(0,-sh*0.15,0,0,0,Math.max(sw,sh));
+        bg.addColorStop(0,`rgba(225,240,255,${a*0.25})`);
+        bg.addColorStop(0.5,`rgba(185,210,240,${a*0.4})`);
+        bg.addColorStop(1,`rgba(80,120,170,${a*0.2})`);
+        g.fillStyle=bg;g.beginPath();g.ellipse(0,0,sw,sh,0,0,Math.PI*2);g.fill();
+        // 底部阴影
+        g.fillStyle=`rgba(25,45,70,${a*0.35})`;
+        g.beginPath();g.ellipse(0,sh*0.45,sw*0.6,sh*0.25,0,0,Math.PI*2);g.fill();
+        // 高光 — 来自灯光方向
+        const hx=dx*0.08,hy=dy*0.08-sh*0.2;
+        g.fillStyle=`rgba(252,254,255,${hlBrightness*0.7})`;
+        g.beginPath();g.arc(hx,hy,sh*0.22,0,Math.PI*2);g.fill();
+        // 二次小高光
+        g.fillStyle=`rgba(255,255,255,${hlBrightness*0.35})`;
+        g.beginPath();g.arc(hx+sh*0.1,hy+sh*0.1,sh*0.08,0,Math.PI*2);g.fill();
+        if(d.trail>1){
+          g.strokeStyle=`rgba(195,218,245,${a*0.25})`;g.lineWidth=sh*0.4;
+          g.beginPath();g.moveTo(0,sh);g.lineTo(0,sh+d.trail);g.stroke();
+        }
+      }else{
+        // 静止水滴 — 微扁圆
+        // 暗色细边缘
+        g.strokeStyle=`rgba(25,40,60,${a*0.45})`;g.lineWidth=0.5;
+        g.beginPath();g.ellipse(0,0,rw,rh,0,0,Math.PI*2);g.stroke();
+        // 主体渐变 — 上亮下暗
+        const bg=g.createLinearGradient(0,-rh,0,rh);
+        bg.addColorStop(0,`rgba(225,240,255,${a*0.3})`);
+        bg.addColorStop(0.3,`rgba(200,220,245,${a*0.45})`);
+        bg.addColorStop(0.6,`rgba(150,180,215,${a*0.35})`);
+        bg.addColorStop(1,`rgba(80,120,165,${a*0.2})`);
+        g.fillStyle=bg;g.beginPath();g.ellipse(0,0,rw,rh,0,0,Math.PI*2);g.fill();
+        // 底部阴影/反光
+        g.fillStyle=`rgba(20,40,65,${a*0.3})`;
+        g.beginPath();g.ellipse(0,rh*0.5,rw*0.65,rh*0.28,0,0,Math.PI*2);g.fill();
+        // 主高光 — 朝向灯光
+        const hx=dx*0.06,hy=dy*0.06-rh*0.25;
+        // 高光光晕
+        const hlg=g.createRadialGradient(hx,hy,0,hx,hy,rh*0.4);
+        hlg.addColorStop(0,`rgba(255,255,255,${hlBrightness*0.75})`);
+        hlg.addColorStop(0.5,`rgba(250,252,255,${hlBrightness*0.3})`);
+        hlg.addColorStop(1,`rgba(200,220,250,0)`);
+        g.fillStyle=hlg;
+        g.beginPath();g.arc(hx,hy,rh*0.4,0,Math.PI*2);g.fill();
+        // 锐利高光点
+        g.fillStyle=`rgba(255,255,255,${hlBrightness*0.9})`;
+        g.beginPath();g.arc(hx,hy,rh*0.12,0,Math.PI*2);g.fill();
+      }
+      g.restore();
+    }
+
+    // ═══ 7. 窗框 — 仅保留细边框 ═══
+    const fw=5;
+    g.fillStyle='rgba(6,8,14,0.7)';
+    g.fillRect(0,0,this.w,fw);
+    g.fillRect(0,this.h-12,this.w,12);
+    // 内阴影
+    g.fillStyle='rgba(0,0,0,0.2)';
+    g.fillRect(0,fw,fw+2,this.h-fw-12);
+    g.fillRect(0,this.h-12,this.w,2);
+  }
+
+  loop(){
+    const now=performance.now();
+    const dt=Math.min((now-this._lt)/1000,0.1);this._lt=now;
+    this.update(dt);this.draw();
+    requestAnimationFrame(()=>this.loop());
+  }
+}
+
+const rainGlass=new RainGlass(document.getElementById('rain-canvas'));
+
+// ═══════════════ 闪电 + 雷声 ═══════════════
+(function initLightning(){
+  setInterval(()=>{
+    const r=Math.random();
+    if(r<0.25){
+      const l=document.getElementById('lightning');
+      l.classList.add('flash');
+      const dur=80+Math.random()*180;
+      setTimeout(()=>l.classList.remove('flash'),dur);
+      rainGlass.triggerLightning(r<0.08?1:0.5);
+      const delay=r<0.08?0.6+Math.random()*1.2:1.5+Math.random()*3;
+      audioManager.playThunder(delay);
+    }
+  },2500+Math.random()*4000);
+})();
+
+// ═══════════════ 角色语音合成 ═══════════════
+class CharacterVoice{
+  constructor(audioMgr){
+    this.am=audioMgr;
+    this.activeSources=[];
+    // 角色语音配置
+    this.profiles={
+      butler:{pitch:95,range:30,speed:0.85,breath:0.25,tremor:0.008,brightness:0.55},
+      lady:{pitch:250,range:50,speed:0.72,breath:0.4,tremor:0.005,brightness:0.7},
+      son:{pitch:135,range:55,speed:1.2,breath:0.2,tremor:0.012,brightness:0.65},
+      daughter_in_law:{pitch:290,range:35,speed:0.7,breath:0.45,tremor:0.01,brightness:0.75},
+      nanny:{pitch:195,range:40,speed:0.95,breath:0.3,tremor:0.015,brightness:0.6},
+      servant:{pitch:155,range:45,speed:1.1,breath:0.35,tremor:0.018,brightness:0.5},
+      pianist:{pitch:115,range:25,speed:0.8,breath:0.2,tremor:0.003,brightness:0.65},
+      carpenter:{pitch:85,range:20,speed:0.6,breath:0.15,tremor:0.004,brightness:0.4},
+      chef:{pitch:145,range:40,speed:0.9,breath:0.25,tremor:0.006,brightness:0.6},
+    };
+  }
+
+  _getProfile(charId){
+    return this.profiles[charId]||{pitch:130,range:40,speed:0.9,breath:0.3,tremor:0.008,brightness:0.6};
+  }
+
+  // 分析文本情绪
+  _analyzeMood(text){
+    let mood='neutral',intensity=0.5;
+    if(/[!！]{2,}|暴怒|疯|该死|荒谬|混蛋/.test(text)){mood='angry';intensity=0.9}
+    else if(/[!！]/.test(text)){mood='excited';intensity=0.7}
+    else if(/\?|？/.test(text)){mood='question';intensity=0.6}
+    else if(/\.{3}|……|（.*?）/.test(text)){mood='hesitant';intensity=0.4}
+    else if(/颤抖|哽咽|低声|抱歉|对不起/.test(text)){mood='sad';intensity=0.35}
+    else if(/笑|哈哈|呵呵/.test(text)){mood='happy';intensity=0.65}
+    else if(/冷静|微微|优雅|点头/.test(text)){mood='calm';intensity=0.3}
+    else if(/紧张|发抖|结巴|慌/.test(text)){mood='nervous';intensity=0.55}
+    return{mood,intensity};
+  }
+
+  // 分析文本结构，拆分为语音片段
+  _parseText(text){
+    // 按标点拆分为短句
+    const chunks=[];
+    let current='';
+    for(const ch of text){
+      current+=ch;
+      if(/[。！？!?\n]/.test(ch)||current.length>20){
+        if(current.trim())chunks.push(current.trim());
+        current='';
+      }
+    }
+    if(current.trim())chunks.push(current.trim());
+    return chunks.length>0?chunks:[text];
+  }
+
+  speak(charId,text){
+    if(!this.am.ctx||this.am.muted)return;
+    this.stop();
+    const profile=this._getProfile(charId);
+    const mood=this._analyzeMood(text);
+    const chunks=this._parseText(text);
+
+    const now=this.am.ctx.currentTime;
+    let timeOffset=now+0.02;
+
+    for(const chunk of chunks){
+      this._speakChunk(chunk,profile,mood,timeOffset);
+      // 根据文本长度和角色语速估算时长
+      const chunkDur=chunk.length*0.06/profile.speed;
+      timeOffset+=chunkDur+0.12; // 句间停顿
+      if(timeOffset-now>8)break; // 最多8秒
+    }
+  }
+
+  _speakChunk(text,profile,mood,startTime){
+    const ctx=this.am.ctx;
+    const charsPerSec=8*profile.speed;
+    const totalDur=Math.min(text.length/charsPerSec,2.5);
+    // 每音节时长
+    const sylDur=0.06/profile.speed;
+    const sylGap=0.015/profile.speed;
+    const sylCount=Math.floor(totalDur/(sylDur+sylGap));
+
+    for(let i=0;i<sylCount;i++){
+      const t=startTime+i*(sylDur+sylGap);
+      // 语调：疑问句末上扬，感叹句跳跃
+      let pitchMod=0;
+      const progress=i/sylCount;
+      if(mood.mood==='question'&&progress>0.7)pitchMod=profile.range*(progress-0.7)*3;
+      else if(mood.mood==='excited')pitchMod=profile.range*Math.sin(progress*Math.PI)*0.5;
+      else if(mood.mood==='angry')pitchMod=profile.range*(progress<0.3?0.4:-0.2);
+      else if(mood.mood==='nervous')pitchMod=profile.range*Math.sin(progress*7)*0.3;
+      else if(mood.mood==='sad')pitchMod=-profile.range*0.2;
+      else pitchMod=profile.range*(Math.random()-0.5)*0.3;
+
+      const baseFreq=profile.pitch+pitchMod;
+      const freq=Math.max(60,Math.min(500,baseFreq));
+
+      // 基频 + 2个共振峰
+      [freq,freq*2.7,freq*4.2].forEach((f,hi)=>{
+        const osc=ctx.createOscillator();
+        osc.type=hi===0?'triangle':'sine';
+        osc.frequency.value=f;
+        const oscGain=ctx.createGain();
+        const vol=hi===0?0.06:hi===1?0.02:0.008;
+        const actualVol=vol*mood.intensity*(0.7+Math.random()*0.3);
+        oscGain.gain.setValueAtTime(0,t);
+        oscGain.gain.linearRampToValueAtTime(actualVol,t+0.005);
+        oscGain.gain.setValueAtTime(actualVol,t+sylDur*0.6);
+        oscGain.gain.exponentialRampToValueAtTime(0.001,t+sylDur);
+        osc.connect(oscGain);oscGain.connect(this.am.masterGain);
+        osc.start(t);osc.stop(t+sylDur+0.01);
+        this.activeSources.push(osc);
+      });
+
+      // 气声层
+      if(profile.breath>0.1){
+        const noiseSrc=ctx.createBufferSource();
+        const nBuf=ctx.createBuffer(1,Math.floor(ctx.sampleRate*sylDur),ctx.sampleRate);
+        const nd=nBuf.getChannelData(0);
+        for(let j=0;j<nd.length;j++)nd[j]=(Math.random()*2-1)*profile.breath;
+        noiseSrc.buffer=nBuf;
+        const nFilter=ctx.createBiquadFilter();
+        nFilter.type='bandpass';nFilter.frequency.value=freq*1.5;nFilter.Q.value=1.5;
+        const nGain=ctx.createGain();
+        nGain.gain.setValueAtTime(0,t);
+        nGain.gain.linearRampToValueAtTime(0.015*profile.breath,t+0.003);
+        nGain.gain.exponentialRampToValueAtTime(0.001,t+sylDur);
+        noiseSrc.connect(nFilter);nFilter.connect(nGain);nGain.connect(this.am.masterGain);
+        noiseSrc.start(t);noiseSrc.stop(t+sylDur+0.01);
+        this.activeSources.push(noiseSrc);
+      }
+
+      // 颤音调制
+      if(profile.tremor>0.003&&mood.mood!=='calm'){
+        const lfo=ctx.createOscillator();
+        lfo.frequency.value=5+Math.random()*3;
+        const lfoG=ctx.createGain();
+        lfoG.gain.value=profile.tremor*freq*0.1;
+        const lfoOsc=ctx.createOscillator();
+        lfoOsc.frequency.value=freq;
+        lfoOsc.type='sine';
+        const lfoOutG=ctx.createGain();
+        lfoOutG.gain.setValueAtTime(0.008,t);
+        lfoOutG.gain.exponentialRampToValueAtTime(0.001,t+sylDur);
+        lfo.connect(lfoG);lfoG.connect(lfoOsc.frequency);
+        lfoOsc.connect(lfoOutG);lfoOutG.connect(this.am.masterGain);
+        lfo.start(t);lfoOsc.start(t);
+        lfo.stop(t+sylDur);lfoOsc.stop(t+sylDur+0.01);
+        this.activeSources.push(lfo,lfoOsc);
+      }
+    }
+  }
+
+  stop(){
+    try{this.activeSources.forEach(s=>{try{s.stop()}catch(e){}})}catch(e){}
+    this.activeSources=[];
+  }
+}
+
+const characterVoice=new CharacterVoice(audioManager);
+
+// ═══════════════ 全局音效绑定 ═══════════════
+document.addEventListener('click',e=>{
+  const el=e.target;
+  if(el.matches('.intro-btn,.topic-btn,.tab-btn,.loc-btn,.accuse-char')){
+    audioManager.playClick();
+  }
+});
+
+const API='/api';
+let currentTab='talk',selectedChar=null,selectedAccuse=null,selectedEvidence=[];
+
+async function api(p,b){
+  const o=b?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)}:{method:'GET'};
+  return(await fetch(API+p,o)).json();
+}
+function toast(m){
+  if(m.includes('线索'))audioManager.playClueFound(m.includes('关键'));
+  const e=document.createElement('div');e.className='toast';e.textContent=m;
+  document.body.appendChild(e);setTimeout(()=>e.remove(),2600);
+}
+function esc(s){return String(s).replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+async function init(){await api('/init');document.getElementById('app').innerHTML=renderIntro()}
+function startGame(){
+  audioManager.init();
+  audioManager.playOpen();
+  document.getElementById('app').innerHTML=renderMain();
+  document.getElementById('app').classList.add('scene-transition');
+  setTimeout(()=>document.getElementById('app').classList.remove('scene-transition'),500);
+  refreshState();
+}
+async function refreshState(){
+  const s=await api('/state');updateMain(s);
+}
+
+// ═══════════════ 标题 ═══════════════
+function renderIntro(){
+  return`<div class="intro-screen">
+    <div class="castle-icon">🏰</div>
+    <h1>古 堡 疑 案</h1>
+    <div class="sub">—— 雨 夜 凶 杀 ——</div>
+    <p style="color:var(--gray);max-width:480px;margin:0 auto 30px;line-height:2.2;font-size:15px">
+      暴雨封住了通往古堡的每一条道路。<br>
+      老爷被发现死于书房之中——死因是中毒。<br>
+      十个人被困，其中一个是凶手。<br>
+      你，一名侦探，必须在雨停之前查明真相。
+    </p>
+    <button class="intro-btn primary" onclick="startGame()">开 始 调 查</button>
+    <button class="intro-btn small" style="margin-top:16px" onclick="showHistory()">📜 查看历史记录</button>
+  </div>`;
+}
+
+// ═══════════════ 主界面 ═══════════════
+function renderMain(){
+  return`<div class="main-layout">
+    <div>
+      <div class="panel">
+        <div class="panel-title">🏰 古堡人员</div>
+        <div class="char-list" id="char-list" style="max-height:340px;overflow-y:auto"></div>
+      </div>
+      <div class="panel locations-panel">
+        <div class="panel-title">🔍 搜查地点</div>
+        <div class="loc-grid" id="loc-grid"></div>
+        <div id="search-result"></div>
+      </div>
+    </div>
+    <div>
+      <div class="panel">
+        <div class="tab-bar">
+          <button class="tab-btn active" onclick="switchTab('talk')">💬 问话</button>
+          <button class="tab-btn" onclick="switchTab('accuse')">⚖️ 指控</button>
+        </div>
+        <div id="dialogue-content" style="min-height:420px">
+          <p style="color:var(--gray);text-align:center;padding:60px 0;font-size:14px">← 选择左方人物开始调查<br><br><span class="candle">🕯️</span> 仔细观察每个人的言行</p>
+        </div>
+      </div>
+      <div class="panel notebook-panel">
+        <div class="panel-title">📓 调查笔记</div>
+        <div class="nb-grid" id="notebook"></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function switchTab(t){
+  currentTab=t;
+  characterVoice.stop();
+  audioManager.playClick();
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>b.classList.toggle('active',(i===0&&t==='talk')||(i===1&&t==='accuse')));
+  t==='accuse'?renderAccusePanel():selectedChar&&selectCharacter(selectedChar);
+}
+
+async function updateMain(s){
+  const cl=document.getElementById('char-list');
+  if(cl) cl.innerHTML=s.characters.map(c=>`
+    <div class="char-item ${selectedChar===c.id?'active':''} ${c.id==='master'?'dead':''}"
+         onclick="selectCharacter('${c.id}')">
+      <div class="avatar">${c.avatar}</div>
+      <div class="info"><div class="name">${esc(c.name)}</div><div class="role">${c.role}</div></div>
+    </div>`).join('');
+
+  const lg=document.getElementById('loc-grid');
+  if(lg) lg.innerHTML=s.locations.map(l=>`
+    <button class="loc-btn ${l.searched?'searched':''}" onclick="searchLoc('${l.id}')">${l.name}</button>`).join('');
+
+  const nb=document.getElementById('notebook');
+  if(nb) nb.innerHTML=s.notebook.length===0
+    ?'<span style="color:var(--gray);font-size:11px">📝 笔记本空空如也……去和人交谈、搜查房间来收集线索</span>'
+    :s.notebook.map(n=>`<div class="nb-item ${n.includes('关键')?'key':''}">${esc(n)}</div>`).join('');
+}
+
+// ═══════════════ 对话 ═══════════════
+async function selectCharacter(cid){
+  selectedChar=cid;
+  characterVoice.stop();
+  audioManager.playOpen();
+  const s=await api('/state'),c=s.characters.find(x=>x.id===cid);
+  if(!c)return;
+  document.querySelectorAll('.char-item').forEach(e=>{
+    const m=e.getAttribute('onclick')?.match(/'([^']+)'/);
+    e.classList.toggle('active',m&&m[1]===cid);
+  });
+  const dc=document.getElementById('dialogue-content');
+  dc.innerHTML=`<div class="dialogue-header">
+    <div class="d-avatar">${c.avatar}</div>
+    <div><div class="d-name">${esc(c.name)}</div><div class="d-role">${c.role} · ${c.personality}</div></div>
+  </div>
+  <div class="dialogue-body" id="dialogue-body">
+    <div class="dialogue-bubble">${esc(c.desc)}<br><span style="color:var(--gray);font-size:11px">—— 选择下方话题开始询问</span></div>
+  </div>
+  <div class="topic-list" id="topic-list">${(c.topics||[]).map(t=>{
+    let cls='topic-btn';if(t==='accuse')cls+=' accuse';
+    return`<button class="${cls}" onclick="askTopic('${cid}','${t}')">${topicLabel(t)}</button>`;
+  }).join('')}</div>`;
+}
+
+async function askTopic(cid,topic){
+  const s=await api('/dialogue',{characterId:cid,topic});
+  updateMain(s);
+  const body=document.getElementById('dialogue-body');
+  if(body&&s.dialogueText){
+    characterVoice.speak(cid,s.dialogueText);
+    body.innerHTML+=`<div class="dialogue-bubble">${esc(s.dialogueText)}</div>`;body.scrollTop=body.scrollHeight;
+  }
+  refreshTopics(cid,s);
+  if(s.message)toast(s.message);
+}
+function refreshTopics(cid,s){
+  const c=s.characters.find(x=>x.id===cid),tl=document.getElementById('topic-list');
+  if(!tl||!c)return;
+  tl.innerHTML=(c.topics||[]).map(t=>{
+    let cls='topic-btn';if(t==='accuse')cls+=' accuse';
+    return`<button class="${cls}" onclick="askTopic('${cid}','${t}')">${topicLabel(t)}</button>`;
+  }).join('');
+}
+function topicLabel(t){
+  const m={greeting:'🙋 打招呼',victim:'💀 关于死者',alibi:'🕐 你的行踪',tea:'🍵 那杯茶',family:'👪 这个家',suspect:'🤔 怀疑谁',enemy:'💢 仇人',will:'📜 遗嘱',marriage:'💍 婚姻',secret:'🤫 秘密',son:'👦 少爷',lady:'👩 夫人',chef:'🍳 厨师',butler:'🤵 管家',servant:'🧑 仆人',pianist:'🎹 钢琴家',carpenter:'🔨 木匠',debts:'💰 赌债',argument:'💢 争吵',garden:'🌿 花园',corridor:'🚶 走廊',stolen:'💎 失窃',discovery:'😱 发现尸体',background:'📋 背景',analysis:'🧠 分析',daughter_in_law:'👩 少奶奶',accuse:'⚖️ 指控',footsteps:'👣 脚步声',heard_something:'👂 听到什么',what_saw:'👀 看到什么',who_saw:'👤 是谁',time:'⏰ 时间',what_do_you_know:'🤨 你知道什么',what_time:'⌚ 几点',study_visit:'📖 去书房',lady_evening:'🌙 夫人那晚',lady_secret:'🤐 夫人秘密',lady_wine:'🍷 威士忌',wine_bottle:'🍾 酒瓶',butler_witness:'👁️ 目击',butler_lingering:'🚶 徘徊',butler_stain:'🧪 污渍',butler_returned:'🔙 返回',butler_suspicious:'🤨 可疑',carpenter_saw:'👀 木匠所见',carpenter_witness:'👁️ 窗外人影',last_dinner:'🍽️ 晚餐',son_poison:'🧪 毒药瓶',master_butler_conflict:'💢 冲突',son_debt:'💰 赌债',son_argument:'💢 争吵',servant_theft:'💎 偷窃',lady_affair:'💔 外遇',pianist_knowledge:'📚 警校背景',master_alive_at_8:'⏰ 八点存活',death_time:'⏰ 死亡时间',garden_meeting:'🌿 花园密会',footsteps:'👣 脚步声',analysis_clue:'🧠 分析线索',family_conflict:'💔 家庭矛盾'};
+  return m[t]||t;
+}
+
+// ═══════════════ 搜查 ═══════════════
+async function searchLoc(lid){
+  const s=await api('/search',{locationId:lid});updateMain(s);
+  const sr=document.getElementById('search-result');
+  if(sr&&s.searchResult)sr.innerHTML=`<div class="search-result"><div class="sr-desc">${esc(s.searchResult)}</div>${s.searchClue?`<div class="sr-clue">🔍 ${esc(s.searchClue.name)} — ${esc(s.searchClue.desc)}</div>`:''}</div>`;
+  if(s.message)toast(s.message);
+}
+
+// ═══════════════ 指控 ═══════════════
+async function renderAccusePanel(){
+  const s=await api('/state'),dc=document.getElementById('dialogue-content');
+  dc.innerHTML=`<div class="accuse-screen">
+    <h3>⚖️ 指 控 凶 手</h3>
+    <p style="color:var(--gray);text-align:center;font-size:12px;margin-bottom:10px">选择你认为的凶手，勾选至少2项证据</p>
+    <div class="accuse-grid">${s.characters.filter(c=>c.id!=='master').map(c=>`
+      <button class="accuse-char ${selectedAccuse===c.id?'selected':''}" onclick="selectAccuseTarget('${c.id}')">${c.avatar} ${esc(c.name)}</button>`).join('')}</div>
+    <div class="evidence-checks">${s.clues.map(c=>`
+      <label class="ev-check"><input type="checkbox" value="${c.id}" onchange="toggleEvidence('${c.id}')"><span>${esc(c.name)}</span></label>`).join('')}</div>
+    <button class="intro-btn primary" style="margin:10px auto;width:200px;font-size:14px" onclick="submitAccuse()">提 交 指 控</button>
+  </div>`;
+}
+function selectAccuseTarget(id){selectedAccuse=id;renderAccusePanel()}
+function toggleEvidence(id){const i=selectedEvidence.indexOf(id);i>=0?selectedEvidence.splice(i,1):selectedEvidence.push(id)}
+async function submitAccuse(){
+  if(!selectedAccuse){toast('请选择一名嫌疑人');return}
+  if(selectedEvidence.length<2){toast('请至少勾选2项证据');return}
+  audioManager.playAccuse();
+  const s=await api('/accuse',{characterId:selectedAccuse,evidenceIds:selectedEvidence});
+  document.getElementById('app').innerHTML=renderEnding(s);
+}
+function renderEnding(s){
+  const cls=s.ending==='best'?'best':s.ending==='partial'?'partial':'wrong';
+  const titles={best:'✅ 案件完美告破！',partial:'🔓 部分真相',wrong:'❌ 指控失败'};
+  const stats=s.stats||{};
+  return`<div class="ending-screen">
+    <h2 class="${cls}">${titles[s.ending]||''}</h2>
+    <div class="ending-story">${esc(s.endStory||'')}</div>
+    ${stats.total?`<div class="ending-stats">
+      <div class="stat-card"><div class="stat-val">${stats.total}</div><div class="stat-label">累计游戏</div></div>
+      <div class="stat-card"><div class="stat-val">${stats.winRate}%</div><div class="stat-label">破案率</div></div>
+      <div class="stat-card"><div class="stat-val">${stats.avgClues}</div><div class="stat-label">平均线索</div></div>
+    </div>`:''}
+    <button class="intro-btn primary" style="margin-top:20px" onclick="location.reload()">🔄 再来一局</button>
+    <button class="intro-btn small" style="margin-top:8px" onclick="showHistory()">📜 历史记录</button>
+  </div>`;
+}
+
+// ═══════════════ 历史记录 ═══════════════
+async function showHistory(){
+  const records=await api('/records');
+  const stats=await api('/stats');
+  document.getElementById('app').innerHTML=`<div class="history-screen scene-transition">
+    <h2 style="color:var(--gold);text-align:center;margin-bottom:16px;letter-spacing:4px">📜 破案记录</h2>
+    ${stats.total?`<div class="ending-stats" style="margin-bottom:20px">
+      <div class="stat-card"><div class="stat-val">${stats.total}</div><div class="stat-label">总游戏</div></div>
+      <div class="stat-card"><div class="stat-val">${stats.winRate}%</div><div class="stat-label">破案率</div></div>
+      <div class="stat-card"><div class="stat-val">${stats.correct}</div><div class="stat-label">成功破案</div></div>
+      <div class="stat-card"><div class="stat-val">${stats.avgInteractions}</div><div class="stat-label">平均交互</div></div>
+    </div>`:`<p style="color:var(--gray);text-align:center;margin-bottom:16px">暂无记录</p>`}
+    ${(records||[]).length>0?`<table class="history-table"><tr><th>时间</th><th>剧本</th><th>结果</th><th>证据数</th></tr>
+      ${records.slice().reverse().map(r=>`<tr class="${r.correct?'win':'lose'}"><td>${new Date(r.time).toLocaleDateString('zh-CN')}</td><td>${esc(r.scenario)}</td><td>${r.correct?'✅ 破案':'❌ 失败'}</td><td>${r.evidenceCount}</td></tr>`).join('')}
+    </table>`:''}
+    <button class="intro-btn" style="margin:20px auto" onclick="location.reload()">← 返回</button>
+  </div>`;
+}
+
+init();
+</script></body></html>

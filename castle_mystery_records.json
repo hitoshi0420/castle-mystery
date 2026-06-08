@@ -1,0 +1,50 @@
+[
+  {
+    "time": "2026-05-16T05:14:39.4444654+08:00",
+    "endTime": "2026-05-16T05:15:12.3389778+08:00",
+    "scenario": "红杏出墙",
+    "killer": "lady",
+    "accused": "lady",
+    "correct": true,
+    "evidenceCount": 2,
+    "keyCount": 1,
+    "cluesFound": 4,
+    "interactions": 5
+  },
+  {
+    "time": "2026-05-16T05:15:26.7488194+08:00",
+    "endTime": "2026-05-16T05:16:13.3944351+08:00",
+    "scenario": "忠仆反噬",
+    "killer": "butler",
+    "accused": "lady",
+    "correct": false,
+    "evidenceCount": 2,
+    "keyCount": 0,
+    "cluesFound": 2,
+    "interactions": 8
+  },
+  {
+    "time": "2026-05-16T05:26:01.9590059+08:00",
+    "endTime": "2026-05-16T05:28:24.8961528+08:00",
+    "scenario": "忠仆反噬",
+    "killer": "butler",
+    "accused": "son",
+    "correct": false,
+    "evidenceCount": 2,
+    "keyCount": 1,
+    "cluesFound": 2,
+    "interactions": 6
+  },
+  {
+    "time": "2026-05-16T05:30:55.4575229+08:00",
+    "endTime": "2026-05-16T05:35:16.5698536+08:00",
+    "scenario": "红杏出墙",
+    "killer": "lady",
+    "accused": "daughter_in_law",
+    "correct": false,
+    "evidenceCount": 2,
+    "keyCount": 0,
+    "cluesFound": 4,
+    "interactions": 10
+  }
+]
